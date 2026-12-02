@@ -88,6 +88,8 @@ To enable transmitters to display in a standard way we expect some standard valu
 | 0 | Setting Cnt | Int | 1 Byte | Read Only |
 | 1 | Rx Name | String | 11 Bytes |
 
+Setting count should include itself and reciever name, so minimum would be 2.
+
 # Random Number Generator Usage
 
 See  Random Number Generator.md for description of the RNG we use. Since the RNG is based on state, it is critical that it is used in the exact order specified or the transmitter and reciever won't match.
