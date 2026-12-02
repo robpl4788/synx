@@ -1,5 +1,8 @@
 # Packet Format
-Packets are sent as most significant byte first (big endian).
+Packets fragments most significant byte first (big endian).
+
+Byte 0 is the first byte sent.
+
 
 # Packet Structure
 
@@ -68,7 +71,9 @@ To calculate the CRC, prepend the UID to the packet (excluding the CRC), then us
 
 # Send Control Signals (0)
 
-6x 12 bit analog channels (9 Bytes)
+Can only be sent by a transmitter.
+
+6x 12 bit signed analog channels (-2048 to 2047) (9 Bytes)
 1x Button byte
 
 | Position | Name | Description |
@@ -83,6 +88,8 @@ To calculate the CRC, prepend the UID to the packet (excluding the CRC), then us
 | 10:0 | Right Bumper | |
 
 # Send Logged Values (1)
+
+Can only be sent by a reciever.
 
 | Position | Name | Description |
 | ---- | ---- | ---- |
@@ -123,7 +130,7 @@ A bind request packet uses a UID of 0 for CRC purposes. Bind accepts should use 
 | 6:1 | Telemetry yes/no | Yes = 1, No = 0 |
 | 6:0 | Accept/Request | Accept = 1, Request = 0 |
 
-The Transmitter should choose a fully random non-zero UID. For Telemetry, the existing UID of the already specified receiver is used.
+The Transmitter should choose a fully random non-zero UID. For additional recievers, the existing UID of the already specified receiver is used.
 
 
 # Setting Name (4)

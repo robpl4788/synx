@@ -8,12 +8,15 @@ Every packet should be loseable without critical failure. This means packets sho
 ```
 SF7
 812 kHz
-FEC 4/6
+FEC 4/6 Stabdard Interleaving
+No header
 Preamble 12
 High Sensitivity Mode
 Tx Power = 12.5dBm
 No Hardware CRC
 16 Byte Packet
+IQ Standard
+Sync Word = 0x4E
 ```
 
 # General Theory of Operation
@@ -21,12 +24,18 @@ Transmitter sends out packets at 40-50Hz. Each time the reciever gets a packet i
 
 In normal operation, the transmitter will cycle through an 80 band loop, changing band before transmitting each new packet. The band loop is defined by the UID and is constant for a given bind.
 
-If a reciever does not recieve packets for a given timeout period (not defined here, different recievers can use different timeouts) the reciever should wait on a given band until it sees a new valid packet from the transmitter, at which point it can resume operation. The transmitter always continues on the band loop.
+If a reciever does not recieve packets for a given timeout period (not defined here, different recievers can use different timeouts), or a reciever has power cycled, the reciever should wait on any band until it sees a new valid packet from the transmitter, at which point it can resume operation. The transmitter always continues on the band loop.
+
+## UID
+The Unique Id is a 4 byte integer chosen by the transmitter, and given to the reciever in the binding process.
 
 ## Bands
 There are 80 available bands, each of which are centered on a given frequency. Each band is 1 MHz apart. The first band is centered on 2.402 GHz
 
-The bind band is centered on 2.423 GHz.
+For Band n (1 <= n <= 80), the center frequency f in GHz is:
+f = 2.401 + n x 0.001
+
+The bind band is band 22, centered on 2.423 GHz.
 
 ## Timing
 The transmitter sends out packets at a constant rate as defined by the Target Transmission Period.
@@ -50,13 +59,17 @@ Further details on how packets are implemented are available in Packets.md
 ## Binding
 During binding the reciever can be configured with or without telemetry. This allows additional recievers which can listen in to transmitter and telemetry communication without interfering with it. Typical applications include redundant/seperate recievers or allowing a computer to directly log the communication.
 
+Recievers that are bound without telemetry cannot accept packets other than control signal and logged values (including to complete a bind). 
+
+When binding an additional reciever, currently bound recievers can be ignored. If they are currently on the bind band they will not respond to the bind request since they aren't in bind mode. If they aren't on the bind band, they won't hear any commands until the transmitter finishes binding and continues through it's normal loop and the reciever re-acquires the transmitters signal.
+
 ### Binding Procedure
 1. Transmitter and Reciever are put into bind mode. 
 2. Reciever listens on the bind band. 
 3. Transmitter sends Bind Requests on bind band at 50 Hz. 
 4. If a reciever hears a Bind Request it responds with a Bind Accept, and is locked to the Bind Requests UID.
-5. If the transmitter hears a Bind Accept it is bound, and transitions into normal operating mode, skipping forward in it's band loop to the bind band, such that the first normal packet it sends is on the bind band. 
-6. The reciever waits on the bind channel. If it hears a new bind request with a differnt UID it will be ignored. If it hears a new bind request with the same UID it will resend the acceptance. If it hears a control signal on the bind channel with a matching UID the reciever is bound.
+5. If the transmitter hears a Bind Accept it is bound, exits bind mode, and transitions into normal operating mode, skipping forward in it's band loop to the bind band, such that the first normal packet it sends is on the bind band. 
+6. The reciever waits on the bind band. If it hears a new bind request with a differnt UID it will be ignored. If it hears a new bind request with the same UID it will resend the acceptance. If it hears a non-bind packet on the bind channel with a matching UID the reciever is bound and exits bind mode.
 
 # Expected Values
 
@@ -96,8 +109,8 @@ function shuffle_1_to_80():
     return list
 ```
 
-We then produce a target transmission period between 20 and 25ms as:
+We then produce a target transmission period as a float32 between 20 and 25ms as:
 
 ```
-period = 20.0 + 5.0 * (float(next_u32()) / float(2^32 - 1))
+period = 20.0 + 5.0 * (float32(next_u32()) / float32(2^32 - 1))
 ```
